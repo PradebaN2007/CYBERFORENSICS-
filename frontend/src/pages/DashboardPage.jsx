@@ -19,7 +19,10 @@ export const DashboardPage = () => {
   const [error, setError] = useState(null);
 
   const fetchDashboardData = async () => {
-    if (!currentCase) return;
+    if (!currentCase) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -42,6 +45,21 @@ export const DashboardPage = () => {
   useEffect(() => {
     fetchDashboardData();
   }, [currentCase, refreshKey]);
+
+  if (!loading && !currentCase) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 space-y-4">
+        <div className="text-6xl">🗂️</div>
+        <h2 className="text-2xl font-bold text-slate-700">No Cases Found</h2>
+        <p className="text-slate-500 text-center max-w-md">
+          No forensic cases exist in the database yet. Create your first case to get started, then upload evidence files to begin the investigation.
+        </p>
+        <a href="/evidence" className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
+          + Create First Case
+        </a>
+      </div>
+    );
+  }
 
   if (loading && !summary) {
     return <LoadingState message="Connecting to forensics telemetry database..." />;
