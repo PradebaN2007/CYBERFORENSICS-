@@ -92,19 +92,7 @@ app.add_middleware(
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-# Mount API routes
-app.include_router(api_router)
-
-# Serve Frontend static files if they exist
-frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")
-if os.path.exists(frontend_dist):
-    app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
-    
-    @app.get("/{catchall:path}", tags=["Frontend"])
-    def serve_frontend(catchall: str):
-        # Serve the index.html for all non-API routes (for React Router)
-        return FileResponse(os.path.join(frontend_dist, "index.html"))
-
+# 1. Health check FIRST (before catchall)
 @app.get("/health", tags=["System"])
 def health_check():
     """System health check endpoint."""
@@ -114,3 +102,16 @@ def health_check():
         "database": "connected",
         "neo4j": "connected" if neo4j_client.is_available else "offline (resilient fallback active)"
     }
+
+# 2. Mount API routes SECOND (before catchall)
+app.include_router(api_router)
+
+# 3. Serve Frontend static assets
+frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")
+if os.path.exists(frontend_dist):
+    app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
+
+    # 4. Catchall LAST — serves React index.html for all unknown routes (React Router)
+    @app.get("/{catchall:path}", tags=["Frontend"])
+    def serve_frontend(catchall: str):
+        return FileResponse(os.path.join(frontend_dist, "index.html"))
