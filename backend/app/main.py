@@ -89,8 +89,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
 # Mount API routes
 app.include_router(api_router)
+
+# Serve Frontend static files if they exist
+frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")
+if os.path.exists(frontend_dist):
+    app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
+    
+    @app.get("/{catchall:path}", tags=["Frontend"])
+    def serve_frontend(catchall: str):
+        # Serve the index.html for all non-API routes (for React Router)
+        return FileResponse(os.path.join(frontend_dist, "index.html"))
 
 @app.get("/health", tags=["System"])
 def health_check():
