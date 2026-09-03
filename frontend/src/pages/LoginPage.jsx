@@ -19,7 +19,13 @@ export const LoginPage = () => {
       await login(username, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Authentication failed. Please check credentials.');
+      if (!err.response) {
+        setError('Cannot connect to backend server. Ensure FastAPI backend is running on port 8000.');
+      } else if (err.response.status === 401) {
+        setError(err.response.data?.detail || 'Incorrect username or password. Please check your credentials.');
+      } else {
+        setError(err.response.data?.detail || 'Authentication request failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

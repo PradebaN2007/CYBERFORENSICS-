@@ -20,39 +20,29 @@ async def lifespan(app: FastAPI):
     logger.info("Checking Neo4j connection...")
     neo4j_client.connect()
 
-    # Seed default Admin and Investigator users if empty
+    # Seed default Admin, Investigator, and Viewer users if missing
     db = SessionLocal()
     try:
-        admin_user = db.query(User).filter(User.username == "admin").first()
-        if not admin_user:
-            logger.info("Seeding initial admin and investigator users...")
-            admin = User(
-                username="admin",
-                email="admin@forensics.local",
-                hashed_password=get_password_hash("Admin123!"),
-                full_name="Lead Forensic Administrator",
-                role=UserRole.ADMIN,
-                is_active=True
-            )
-            investigator = User(
-                username="investigator",
-                email="investigator@forensics.local",
-                hashed_password=get_password_hash("Investigator123!"),
-                full_name="Senior Digital Investigator",
-                role=UserRole.INVESTIGATOR,
-                is_active=True
-            )
-            viewer = User(
-                username="viewer",
-                email="viewer@forensics.local",
-                hashed_password=get_password_hash("Viewer123!"),
-                full_name="Case Auditor / Viewer",
-                role=UserRole.VIEWER,
-                is_active=True
-            )
-            db.add_all([admin, investigator, viewer])
-            db.commit()
-            logger.info("Initial users seeded successfully (admin/Admin123!, investigator/Investigator123!, viewer/Viewer123!).")
+        default_users = [
+            ("admin", "admin@forensics.local", "Admin123!", "Lead Forensic Administrator", UserRole.ADMIN),
+            ("investigator", "investigator@forensics.local", "Investigator123!", "Senior Digital Investigator", UserRole.INVESTIGATOR),
+            ("viewer", "viewer@forensics.local", "Viewer123!", "Case Auditor / Viewer", UserRole.VIEWER),
+        ]
+        for uname, email, pwd, fname, role in default_users:
+            user = db.query(User).filter(User.username == uname).first()
+            if not user:
+                logger.info(f"Seeding user '{uname}'...")
+                new_user = User(
+                    username=uname,
+                    email=email,
+                    hashed_password=get_password_hash(pwd),
+                    full_name=fname,
+                    role=role,
+                    is_active=True
+                )
+                db.add(new_user)
+                db.commit()
+                logger.info(f"User '{uname}' seeded successfully.")
 
         # Seed initial Case (CASE-001) if no cases exist
         from app.models.case import Case, CaseStatus
